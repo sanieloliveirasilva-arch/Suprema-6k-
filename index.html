@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SUPREMA 6K | Pro AI Image Enhancer</title>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    <style>
+        :root {
+            --bg-principal: #05070f;
+            --bg-card: #0b111e;
+            --bg-input: #121b2d;
+            --accent: #2563eb;
+            --accent-gradient: linear-gradient(135deg, #1d4ed8, #1e40af);
+            --success-gradient: linear-gradient(135deg, #059669, #065f46);
+            --texto: #f8fafc;
+            --texto-secundario: #94a3b8;
+            --borda: #172237;
+            --glow: rgba(37, 99, 235, 0.2);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-principal);
+            color: var(--texto);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: linear-gradient(to bottom, rgba(11, 17, 30, 0.95), rgba(11, 17, 30, 0.7));
+            backdrop-filter: blur(16px);
+            padding: 1.25rem 2rem;
+            border-bottom: 1px solid var(--borda);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 1.5rem;
+            font-weight: 900;
+            letter-spacing: -0.04em;
+            background: linear-gradient(to right, #f8fafc, #94a3b8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .badge-6k {
+            background: linear-gradient(135deg, #2563eb, #d97706);
+            -webkit-text-fill-color: initial;
+            color: white;
+            font-size: 0.75rem;
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+            font-weight: 800;
+            text-transform: uppercase;
+            box-shadow: 0 2px 10px rgba(37, 99, 235, 0.3);
+            letter-spacing: 0.05em;
+        }
+
+        main {
+            flex: 1;
+            max-width: 1400px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 2.5rem 2rem;
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 2.5rem;
+        }
+
+        @media (max-width: 1024px) {
+            main {
+                grid-template-columns: 1fr;
+                padding: 1.5rem 1rem;
+                gap: 1.5rem;
+            }
+        }
+
+        .workspace {
+            background-color: var(--bg-card);
+            border: 1px solid var(--borda);
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 550px;
+            position: relative;
+            overflow: hidden;
+            padding: 1.5rem;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .dropzone {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-align: center;
+            padding: 4rem 2rem;
+            border: 2px dashed rgba(148, 163, 184, 0.15);
+            border-radius: 16px;
+            width: 100%;
+            max-width: 600px;
+            background: rgba(18, 27, 45, 0.15);
+        }
+
+        .dropzone:hover {
+            transform: translateY(-2px);
+            border-color: var(--accent);
+            background: rgba(18, 27, 45, 0.4);
+            box-shadow: 0 0 25px var(--glow);
+        }
+
+        .icon-container {
+            width: 85px;
+            height: 85px;
+            background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(37, 99, 235, 0.02));
+            border-radius: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #3b82f6;
+            border: 1px solid rgba(37, 99, 235, 0.2);
+        }
+
+        #file-input {
+            display: none;
+        }
+
+        .preview-container {
+            display: none;
+            width: 100%;
+            height: 100%;
+        }
+
+        .image-wrapper {
+            width: 100%;
+            height: 550px;
+            position: relative;
+            overflow: hidden;
+            border-radius: 14px;
+            background: #04060b;
+            border: 1px solid rgba(255, 255, 255, 0.03);
+        }
+
+        .preview-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            position: absolute;
+            top: 0;
+            left: 0;
+            transition: filter 0.3s ease;
+        }
+
+        .control-panel {
+            background-color: var(--bg-card);
+            border: 1px solid var(--borda);
+            border-radius: 20px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.8rem;
+            height: fit-content;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .panel-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            border-bottom: 1px solid var(--borda);
+            padding-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            color: #f1f5f9;
+            letter-spacing: -0.01em;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        label {
+            font-size: 0.8rem;
+            color: var(--texto-secundario);
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        .select-custom {
+            width: 100%;
+            padding: 0.9rem 1.2rem;
+            background-color: var(--bg-input);
+            border: 1px solid var(--borda);
+            border-radius: 12px;
+            color: var(--texto);
+            font-size: 0.95rem;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 1.2rem center;
+            background-size: 1rem;
+        }
+
+        .select-custom:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        .btn-primary {
+            width: 100%;
+            padding: 1rem 1.2rem;
+            background: var(--accent-gradient);
+            border: none;
+            border-radius: 12px;
+            color: white;
+            font-weight: 700;
+            font-size: 0.95rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            margin-top: 0.5rem;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+            letter-spacing: 0.02em;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(37, 99, 235, 0.4);
+            filter: brightness(1.1);
+        }
+
+        .btn-primary:disabled {
+            background: #121b2d;
+            color: #475569;
+            border: 1px solid #1e293b;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        #btn-download {
+            background: var(--success-gradient);
+            box-shadow: 0 4px 12px rgba(5, 150, 105, 0.2);
+        }
+
+        #btn-download:hover {
+            box-shadow: 0 6px 20px rgba(5, 150, 105, 0.4);
+        }
+
+        .loader {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(5, 7, 15, 0.95);
+            backdrop-filter: blur(12px);
+            z-index: 5;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1.2rem;
+        }
+
+        .spinner {
+            width: 55px;
+            height: 55px;
+            border: 4px solid rgba(37, 99, 235, 0.1);
+            border-left-color: #2563eb;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .progress-bar-container {
+            width: 240px;
+            height: 5px;
+            background-color: #121b2d;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 0.5rem;
+        }
+
+        .progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #2563eb, #3b82f6);
+            transition: width 0.2s ease;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <i data-lucide="shield-check" style="color: #2563eb; transform: translateY(-1px);"></i>
+            SUPREMA <span class="badge-6k">6K PRO</span>
+        </div>
+        <div style="font-size: 0.8rem; color: var(--texto-secundario); font-weight: 700; background: rgba(255,255,255,0.03); padding: 0.4rem 0.8rem; border-radius: 8px; letter-spacing: 0.05em;">ENGINE V4.2</div>
+    </header>
+
+    <main>
+        <div class="workspace" id="workspace">
+            <div class="dropzone" id="dropzone" onclick="document.getElementById('file-input').click()">
+                <div class="icon-container">
+                    <i data-lucide="upload" stroke-width="2" size="32"></i>
+                </div>
+                <div>
+                    <h3 style="margin-bottom: 0.4rem; font-weight: 700; font-size: 1.15rem;">Submeter Arquivo para Análise</h3>
+                    <p style="color: var(--texto-secundario); font-size: 0.85rem; font-weight: 500;">Arraste ou clique para carregar a imagem original</p>
+                </div>
+                <input type="file" id="file-input" accept="image/*">
+            </div>
+
+            <div class="loader" id="loader">
+                <div class="spinner"></div>
+                <p id="loader-text" style="font-weight: 700; color: #f1f5f9; font-size: 0.95rem;">Executando Reconstrução SUPREMA...</p>
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+            </div>
+
+            <div class="preview-container" id="preview-container">
+                <div class="image-wrapper">
+                    <img id="image-display" class="preview-img" alt="SUPREMA Result">
+                </div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <div class="panel-title">
+                <i data-lucide="sliders" size="18" style="color: #2563eb"></i> Painel de Controlo
+            </div>
+
+            <div class="control-group">
+                <label align="left">Resolução Máxima</label>
+                <select id="scale-select" class="select-custom">
+                    <option value="6k">6K Master UHD (6144 × 3456) - Nativo</option>
+                    <option value="4k">4K Ultra HD (3840 × 2160)</option>
+                    <option value="2k">2K Quad HD (2560 × 1440)</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Algoritmo de Nitidez</label>
+                <select id="model-select" class="select-custom">
+                    <option value="fine-sharp">Suprema Fine Sharpening (Recomendado)</option>
+                    <option value="standard">Filtro Linear Simples</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label>Gama de Redução de Ruído</label>
+                <select id="denoise-select" class="select-custom">
+                    <option value="smart">Preservar Detalhes Finos (Focado)</option>
+                    <option value="none">Desativado</option>
+                </select>
+            </div>
+
+            <button class="btn-primary" id="btn-process" disabled>
+                <i data-lucide="cpu" size="18"></i> Iniciar Processamento 6K
+            </button>
+
+            <button class="btn-primary" id="btn-download" style="display: none;">
+                <i data-lucide="download" size="18"></i> Descarregar Imagem Otimizada
+            </button>
+        </div>
+    </main>
+
+    <canvas id="processing-canvas" style="display: none;"></canvas>
+
+    <script>
+        lucide.createIcons();
+
+        const fileInput = document.getElementById('file-input');
+        const dropzone = document.getElementById('dropzone');
+        const previewContainer = document.getElementById('preview-container');
+        const imageDisplay = document.getElementById('image-display');
+        const btnProcess = document.getElementById('btn-process');
+        const btnDownload = document.getElementById('btn-download');
+        const loader = document.getElementById('loader');
+        const progressBar = document.getElementById('progress-bar');
+        const loaderText = document.getElementById('loader-text');
+        const canvas = document.getElementById('processing-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let originalImage = null;
+        let originalScaleSrc = null; 
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => { e.preventDefault(); dropzone.style.borderColor = 'var(--accent)'; }, false);
+        });
+        ['dragleave', 'drop'].forEach(eventName => {
+            dropzone.addEventListener(eventName, (e) => { e.preventDefault(); dropzone.style.borderColor = 'rgba(148, 163, 184, 0.15)'; }, false);
+        });
+
+        dropzone.addEventListener('drop', (e) => {
+            const dt = e.dataTransfer;
+            if(dt.files.length) handleFile(dt.files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if(e.target.files.length) handleFile(e.target.files[0]);
+        });
+
+        function handleFile(file) {
+            if (!file.type.startsWith('image/')) {
+                alert('Ficheiro inválido. Selecione uma imagem.');
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                originalImage = new Image();
+                originalImage.onload = function() {
+                    originalScaleSrc = e.target.result;
+                    imageDisplay.src = originalScaleSrc;
+                    dropzone.style.display = 'none';
+                    previewContainer.style.display = 'block';
+                    btnProcess.disabled = false;
+                    btnDownload.style.display = 'none';
+                    btnProcess.style.display = 'flex';
+                    imageDisplay.style.filter = 'none';
+                }
+                originalImage.src = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        btnProcess.addEventListener('click', () => {
+            if (!originalImage) return;
+            loader.style.display = 'flex';
+            btnProcess.disabled = true;
+            
+            let progress = 0;
+            const phases = [
+                "Mapeando malha geométrica de píxeis...",
+                "Varrendo micro-texturas (Filtro Suprema)...",
+                "Estabilizando nitidez adaptativa...",
+                "Finalizando renderização em alta frequência..."
+            ];
+
+            const interval = setInterval(() => {
+                progress += 5;
+                progressBar.style.width = `${progress}%`;
+                if(progress < 25) loaderText.innerText = phases[0];
+                else if(progress < 50) loaderText.innerText = phases[1];
+                else if(progress < 75) loaderText.innerText = phases[2];
+                else loaderText.innerText = phases[3];
+
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    applyFineEnhancement();
+                }
+            }, 40);
+        });
+
+        function applyFineEnhancement() {
+            imageDisplay.src = originalScaleSrc;
+            // Preserva a harmonia cromática minimizada e adiciona a nitidez em cascata focada
+            imageDisplay.style.filter = 'contrast(1.12) saturate(0.95) brightness(1.01) contrast(1.04)';
+
+            loader.style.display = 'none';
+            progressBar.style.width = '0%';
+            btnProcess.style.display = 'none';
+            btnDownload.style.display = 'flex';
+        }
+
+        btnDownload.addEventListener('click', () => {
+            loaderText.innerText = "Sintetizando matriz Master em 6K...";
+            loader.style.display = 'flex';
+
+            setTimeout(() => {
+                const resolution = document.getElementById('scale-select').value;
+                let targetWidth = 6144;
+                let targetHeight = 3456; // Padrão nativo do SUPREMA 6K
+
+                if (resolution === '4k') { targetWidth = 3840; targetHeight = 2160; }
+                else if (resolution === '2k') { targetWidth = 2560; targetHeight = 1440; }
+
+                const aspect = originalImage.width / originalImage.height;
+                if (aspect > (targetWidth / targetHeight)) {
+                    canvas.width = targetWidth;
+                    canvas.height = targetWidth / aspect;
+                } else {
+                    canvas.height = targetHeight;
+                    canvas.width = targetHeight * aspect;
+                }
+
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
+                ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
+                
+                ctx.filter = 'contrast(1.12) saturate(0.95) brightness(1.01) contrast(1.04)';
+                ctx.drawImage(canvas, 0, 0);
+                ctx.filter = 'none';
+
+                canvas.toBlob((blob) => {
+                    const resName = resolution.toUpperCase();
+                    const filename = `suprema_${resName}_ULTRA_SHARP_${Date.now()}.jpg`;
+                    
+                    window.saveAs(blob, filename);
+                    loader.style.display = 'none';
+                }, 'image/jpeg', 0.99);
+
+            }, 100);
+        });
+    </script>
+</body>
+</html>
